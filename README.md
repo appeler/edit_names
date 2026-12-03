@@ -47,3 +47,14 @@ For another set of analyses, we use the distribution (what proportion of people 
 
 Suriyan Laohaprapanon, Bashar Naji, and Gaurav Sood
 
+<!-- adjacent:start -->
+
+## 🔗 Adjacent Repositories
+
+- [appeler/uncertain_names](https://github.com/appeler/uncertain_names) — estimate uncertainty using dropout and conformal prediction
+- [appeler/ethnicolr_v2](https://github.com/appeler/ethnicolr_v2) — Replication materials + ms for name to race models
+- [appeler/colornumber](https://github.com/appeler/colornumber) — Predict the distribution of race/ethnicity for a last name
+
+_Powered by [Adjacent](https://github.com/gojiplus/adjacent)_
+
+<!-- adjacent:end -->
