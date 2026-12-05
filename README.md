@@ -1,47 +1,44 @@
-## Edit Names: KNN Edit Distance Classifier
+# Edit Names
 
-Using the [Florida Voting Registration Data](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/UBIG3F), we estimate a knn classifier with an edit distance based distance metric to predict the race and ethnicity of *unseen* names. (We don't try to learn the naive Bayes classifier with k = 0 and the name in the 'look-up' corpus.) 
+When a surname is missing from a reference file, how well can similar spellings predict the race and ethnicity shares recorded for that surname? We tested this on Florida voter registrations by holding out entire surnames. Ranking neighbors by the number of letter edits gave closer estimates of the seven category shares and identified the most common category for 1,003 more surnames than ranking the same candidates by shared letter pairs.
 
-For one set of analyses, we assume that the true label for a name is the modal race/ethnicity that people with that last name identify with. The OOS confusion matrix:
+## Results on unseen surnames
 
-|               | precision | recall | f1-score | support |
-|---------------|-----------|--------|----------|---------|
-| asian         | 0.54      | 0.21   | 0.30     | 1504    |
-| hispanic      | 0.85      | 0.78   | 0.81     | 10775   |
-| multi_racial  | 0.02      | 0.00   | 0.00     | 364     |
-| native_indian | 0.02      | 0.02   | 0.02     | 111     |
-| nh_black      | 0.59      | 0.42   | 0.49     | 4483    |
-| nh_white      | 0.79      | 0.92   | 0.85     | 25614   |
-| other         | 0.18      | 0.03   | 0.04     | 582     |
-| accuracy      |           |        | 0.78     | 43433   | 
-| macro avg     | 0.43      | 0.34   | 0.36     | 43433   |
-| weighted avg  | 0.76      | 0.78   | 0.76     | 43433   |
+All four rules used the same 783,973 training surnames and 43,434 test surnames from February 2017. Each test surname counts equally. Share error measures the error in the predicted shares. We square the difference for each surname and category, average over all seven categories and all test surnames, then take the square root. Lower is better. Accuracy measures how often the largest predicted share belongs to the most frequently recorded category.
 
-For another set of analyses, we use the distribution (what proportion of people with last name X are nh_black, nh_white, etc.) and compute the RMSE. The generalization RMSE (for cosine distance only; see below for link to nb) is .16.
+| How we choose neighbors | Share error (RMSE) | Correct surnames | Accuracy |
+| --- | ---: | ---: | ---: |
+| Use the same 25 most frequent training surnames for everyone | 0.2822 | 25,737 | 59.26% |
+| Five nearest by shared letter pairs (cosine similarity) | 0.2132 | 33,637 | 77.44% |
+| Three nearest by shared letter pairs, after the similarity cutoff | 0.2208 | 33,030 | 76.05% |
+| Three nearest by letter edits, after the same cutoff | **0.2070** | **34,033** | **78.36%** |
 
-### Workflow
+The last two rows isolate what edit distance adds. They use the same candidates, neighbor count, tie rule, and averaging rule. Edit ranking corrected 2,737 predictions and introduced 1,734 errors, a net gain of 2.31 percentage points. Against the five-neighbor cosine rule the gain was 0.91 points.
 
-1. Take the entire FL dataset and group_by last name producing the following cols: `last_name, prop_white, prop_hispanic, ..., total_n`
-2. Split the grouped data into train, validation, and test sets
-3. Using the train and the validation sets, learn the optimal k
-4. Because calculating the Levenshtein distance is expensive, we follow the following strategy:
-	* We use cosine distance on tf-idf based bichar tokens to filter down to names that have a cosine similarity of .6 or greater.
-	* We estimate Levenshtein distance to those names and pick the k closest. (Where there are more names that are as far away as k, we include all those names till we hit all the records passed by previous step.)  
-5. We tried a few choices for k: 3, 5, 25.
-6. When predicting, we take a simple average and predict the one with the max probability. 
+The two scores answer different questions. Among 20,866 Florida records with the surname Lee, 56% were recorded as non-Hispanic White, 26% as non-Hispanic Black, and 11% as Asian. Predicting 56% White or 100% White earns the same classification credit if White is the largest predicted share. The share error distinguishes those predictions. At the other extreme, 52% of the 868,669 distinct surnames appeared once, so their observed shares describe a single registration.
 
-### Script
+Accuracy also varies by category. Among surnames whose most common category was non-Hispanic White, edit ranking recovered 91%. The corresponding figures were 78% for Hispanic, 41% for non-Hispanic Black, 22% for Asian, 2% for Other, under 1% for Multiracial, and 0% for American Indian or Alaska Native. These results describe surnames in the 2017 Florida file.
 
-* [KNN Edit Distance Classifier Notebook](notebooks/knn_cosine_levenshtein_threadpool.ipynb)
+## How the comparison works
 
-### Variations
+1. Trim surrounding spaces, lowercase each surname, and count records in each of the seven categories. Exclude blank surnames and missing or unknown categories. Split distinct surnames into training, validation, and test sets with a fixed seed. The comparison uses the historical neighbor counts.
+2. Learn which adjacent character pairs to use and how to weight them from the training surnames. Cosine similarity measures how closely two surnames' weighted character-pair counts align.
+3. For the matched rules, keep every training surname with cosine similarity of at least 0.6. Rank these candidates by cosine similarity or by the number of single-letter insertions, deletions, and substitutions needed to turn one name into the other. Take the three nearest, including everyone tied for third. When fewer qualify, take them all. The separate five-neighbor cosine rule takes up to five positive matches, breaking a fifth-place tie alphabetically.
+4. Average the selected surnames' category shares, giving each neighbor equal weight. If none qualify, use the average shares across training surnames. For the accuracy calculation, ties for the largest share go to the first category in alphabetical order by its source label.
 
-* **What Happens When We Just Use Cosine Distance?** As the [notebook](notebooks/knn_cosine_threadpool.ipynb) shows, results are roughly the same.
-* **What Happens If We Use Weighted Mean Instead of a Simple Average?** As the notebooks for [cosine distance](notebooks/knn_cosine_threadpool_with_weighted_mean.ipynb) and [levenshtein with cosine distance](notebooks/knn_cosine_levenshtein_threadpool_with_weighted_mean.ipynb) show, the results look pretty much the same. (If you are confused about what that means, take a look at this [notebook](notebooks/compare_simple_weighted_mean.ipynb). Here's a quick example: say the closest names are: ABC, n = 100, p_white = 100; BBC, n = 10, p_white = 0 then prediction = (100*1 + 10*0)/110.)
-* **What If We Use RMSE?** The [notebook](notebooks/knn_cosine_threadpool_rmse.ipynb) provides RMSE for cosine distance based knn.
-* **What is the Baseline Performance When We Predict k Most Popular Names?** See [notebook](notebooks/knn_popular_names.ipynb). RMSE is .3 and accuracy is 59%.
-* **Using Minhash LSH/Jaccard for FL 2022** See [notebook](notebooks/knn_last_name_2022_jaccard_lsh.ipynb). We see a 5 point hit to accuracy.
+## Reproduce the comparison
 
+Download the February 2017 voter **detail** archive and use the preparation script to produce a CSV with `name_last` and `race`. The benchmark reads the compressed CSV directly. The pinned dependencies work with Python 3.13 and 3.14. [Florida voter archive](https://doi.org/10.7910/DVN/UBIG3F) · [CSV preparation script](https://github.com/appeler/ethnicolr/blob/bfc6c2c2b87a4bfc51a30bb1a27554f6b98c4859/scripts/data-acquisition/fl_voter_reg/prepare_fl_data.py)
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python notebooks/benchmark.py /path/to/fl_reg_name_race.csv.gz
+```
+
+The command prints the table, the paired gains and losses, and recall for each category. The notebooks use the same implementation for [edit distance](notebooks/knn_cosine_levenshtein_threadpool.ipynb), [record-weighted neighbors](notebooks/knn_cosine_levenshtein_threadpool_with_weighted_mean.ipynb), and the [popular-name baseline](notebooks/knn_popular_names.ipynb). Set `FLORIDA_2017_CSV` or `FLORIDA_2022_CSV` to the full path when running a notebook. The [2022 Jaccard notebook](notebooks/knn_last_name_2022_jaccard_lsh.ipynb) compares two rules on the same split within 2022. Testing a frozen 2017 reference list on newly appearing 2022 surnames remains an open question.
+
+The original notebooks reported an error of 0.16 for the five-neighbor cosine rule. That calculation omitted Other and averaged a separately computed error for each surname. The table above uses the pooled seven-category error throughout. [Original notebooks and outputs](https://github.com/appeler/edit_names/tree/51cc37949fc26f73e7c0858cd2ffc95f0f7b2ca3/notebooks)
 
 ### Authors
 
