@@ -49,10 +49,10 @@ Suriyan Laohaprapanon, Bashar Naji, and Gaurav Sood
 ## 🔗 Adjacent Repositories
 
 - [appeler/sound_names](https://github.com/appeler/sound_names) — Sound Names: Predict Race and Ethnicity Based on the Sequence of Sounds
-- [appeler/instate](https://github.com/appeler/instate) — instate: predict the state of residence from last name using the indian electoral rolls
-- [appeler/parsernaam](https://github.com/appeler/parsernaam) — AI name parsing. Predict first or last name using a DL model.
-- [appeler/graphic_names](https://github.com/appeler/graphic_names) — Infer the gender of person with a particular first name using Google image search and Clarifai
 - [appeler/ethnicolr](https://github.com/appeler/ethnicolr) — Canonical package for name-based race and ethnicity estimates using Census, voter-file, and Wikipedia/Wikidata models.
+- [appeler/ethnicolr2](https://github.com/appeler/ethnicolr2) — Maintenance-only preservation of legacy name-based race and ethnicity models. Use appeler/ethnicolr for new projects.
+- [appeler/.github](https://github.com/appeler/.github)
+- [appeler/uncertain_names](https://github.com/appeler/uncertain_names) — estimate uncertainty using dropout and conformal prediction
 
 _Powered by [Adjacent](https://github.com/gojiplus/adjacent)_
 
